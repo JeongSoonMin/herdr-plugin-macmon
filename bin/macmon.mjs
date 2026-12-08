@@ -14,6 +14,7 @@ import {
   renderBar,
   renderSparkline,
   tempColor,
+  truncateAnsi,
   truncatePlain,
 } from "../lib/ansi.mjs";
 import {
@@ -131,7 +132,8 @@ async function refresh(fastInit = false, includeProcs = true) {
 }
 
 function buildLines(cols, rows) {
-  const compact = COMPACT_ARG || cols < 68 || rows < 18;
+  const compact = COMPACT_ARG || cols < 60 || rows < 13;
+  const showDetails = !compact && cols >= 68 && rows >= 20;
   const m = extractMetrics(state.sample);
   const soc = state.soc ?? m?.s?.soc;
   const chipLabel = soc?.chip_name
@@ -149,7 +151,7 @@ function buildLines(cols, rows) {
 
   const lines = [
     `${BOLD}${FG.brightWhite} ${chipLabel}${RESET}  ${statusTag}  ${DIM}(${state.intervalMs / 1000}s)${RESET}`,
-    `${FG.gray}${"─".repeat(Math.max(20, cols))}${RESET}`,
+    `${FG.gray}${"─".repeat(Math.max(1, cols))}${RESET}`,
   ];
 
   if (state.unsupported) {
@@ -180,7 +182,7 @@ function buildLines(cols, rows) {
   lines.push(
     ` ${BOLD}CPU${RESET} ${renderSparkline(state.history.cpu, sparkCount, cpuCol)} ${renderBar(m.cpuPct, barWidth, cpuCol)} ${cpuCol}${padLeft(cpuVal, 5)}${RESET}`
   );
-  if (!compact) {
+  if (showDetails) {
     const tiers = m.s.cpu_tiers ?? [];
     const tierText = tiers.length
       ? tiers.map((t) => `${t.label}${t.cores?.length ?? ""} ${Math.round((t.active_ratio ?? 0) * 100)}% @ ${t.freq_mhz}MHz`).join(" · ")
@@ -191,7 +193,7 @@ function buildLines(cols, rows) {
   lines.push(
     ` ${BOLD}GPU${RESET} ${renderSparkline(state.history.gpu, sparkCount, gpuCol)} ${renderBar(m.gpuPct, barWidth, gpuCol)} ${gpuCol}${padLeft(gpuVal, 5)}${RESET}`
   );
-  if (!compact) {
+  if (showDetails) {
     const gpuFreq = m.s.gpu_freq_mhz ?? m.s.gpu_usage?.[0] ?? "–";
     const gpuCores = soc?.gpu_cores ? `${soc.gpu_cores} cores · ` : "";
     lines.push(`     ${DIM}${gpuCores}${gpuFreq} MHz · ${formatWatts(m.s.gpu_power)}${RESET}`);
@@ -200,7 +202,7 @@ function buildLines(cols, rows) {
   lines.push(
     ` ${BOLD}RAM${RESET} ${renderSparkline(state.history.ram, sparkCount, ramCol)} ${renderBar(m.ramPct, barWidth, ramCol)} ${ramCol}${ramVal}${RESET}`
   );
-  if (!compact) {
+  if (showDetails) {
     const swapStr = m.swapTotal > 0 ? ` · Swap ${formatGiB(m.swapUsed)}/${formatGiB(m.swapTotal)}` : "";
     const pressStr = m.pressurePct !== null ? ` · Pressure ${m.pressurePct}%` : "";
     lines.push(`     ${DIM}RAM ${formatWatts(m.s.ram_power)}${swapStr}${pressStr}${RESET}`);
@@ -212,7 +214,7 @@ function buildLines(cols, rows) {
     ` SoC ${FG.cyan}${formatWatts(m.chipW)}${RESET} · Sys ${FG.cyan}${formatWatts(m.sysW)}${RESET} · Temp ${tempStr}`
   );
 
-  if (!compact) {
+  if (showDetails) {
     const disk = `${formatRate(m.s.disk_read)}/${formatRate(m.s.disk_write)}`;
     const net = `${formatRate(m.s.net_in)}/${formatRate(m.s.net_out)}`;
     const fans = Array.isArray(m.s.fans) && m.s.fans.length ? m.s.fans.map((f) => `${f.rpm}rpm`).join("/") : "–";
@@ -221,6 +223,10 @@ function buildLines(cols, rows) {
       : "–";
     lines.push(` ${DIM}Disk R/W ${disk} · Net ${net} · Fans ${fans} · Bat ${bat}${RESET}`);
     lines.push("");
+  }
+
+  if (!compact) {
+    if (!showDetails) lines.push("");
 
     const sortTabs = [
       ["cpu", "1:CPU"],
@@ -237,7 +243,7 @@ function buildLines(cols, rows) {
       ` ${DIM}${padRight("PID", 7)} ${padRight("PROCESS", nameW)} ${padLeft("CPU%", 6)} ${padLeft("GPU%", 6)} ${padLeft("PWR", 6)} ${padLeft("MEM", 6)}${RESET}`
     );
 
-    const maxProcRows = Math.max(3, rows - lines.length - 3);
+    const maxProcRows = Math.max(1, rows - lines.length - 2);
     for (const p of state.processes.slice(0, maxProcRows)) {
       const gpuText = p.gpu === null ? "–" : `${p.gpu.toFixed(1)}%`;
       const pwrText = formatProcPower(p.powerW);
@@ -248,7 +254,7 @@ function buildLines(cols, rows) {
   }
 
   while (lines.length < rows - 2) lines.push("");
-  lines.push(`${FG.gray}${"─".repeat(Math.max(20, cols))}${RESET}`);
+  lines.push(`${FG.gray}${"─".repeat(Math.max(1, cols))}${RESET}`);
   lines.push(
     ` ${DIM}[1-4] sort · [i] interval (${state.intervalMs / 1000}s) · [space] ${state.paused ? "resume" : "pause"} · [r] refresh · [q] quit${RESET}`
   );
@@ -262,7 +268,7 @@ if (ONCE) {
   } else {
     const cols = process.stdout.columns || Number(process.env.COLUMNS) || 88;
     const rows = process.stdout.rows || Number(process.env.LINES) || 28;
-    console.log(buildLines(cols, rows).join("\n"));
+    console.log(buildLines(cols, rows).slice(0, rows).map((l) => truncateAnsi(l, cols)).join("\n"));
   }
   process.exit(state.error && !state.sample ? 1 : 0);
 }
@@ -273,7 +279,7 @@ let lastFetchAt = 0;
 function render() {
   const cols = process.stdout.columns || 88;
   const rows = process.stdout.rows || 28;
-  drawScreen(buildLines(cols, rows), rows);
+  drawScreen(buildLines(cols, rows), rows, cols);
 }
 
 function cleanupAndExit(code = 0) {
