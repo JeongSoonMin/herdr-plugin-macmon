@@ -4,6 +4,8 @@ Apple Silicon system monitor TUI plugin for [Herdr](https://herdr.dev), powered 
 
 Displays live **CPU, GPU, RAM** (sparklines & bars), **SoC / System power (W)**, **CPU / GPU temperatures**, Disk/Net I/O, Fans, Battery, and a live **Top Processes** table (`CPU%`, `GPU%`, `PWR`, `MEM`) inside a Herdr popup or split pane.
 
+![Macmon](preview.png)
+
 > Looking for the Herdr Desktop (`herdr-app`) sidebar mod? See [`JeongSoonMin/herdr-macmon`](https://github.com/JeongSoonMin/herdr-macmon).
 
 ## Prerequisites

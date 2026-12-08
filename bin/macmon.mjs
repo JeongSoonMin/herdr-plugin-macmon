@@ -260,8 +260,8 @@ if (ONCE) {
   if (JSON_OUT) {
     console.log(JSON.stringify({ sample: state.sample, soc: state.soc, processes: state.processes, error: state.error }, null, 2));
   } else {
-    const cols = process.stdout.columns || 88;
-    const rows = process.stdout.rows || 28;
+    const cols = process.stdout.columns || Number(process.env.COLUMNS) || 88;
+    const rows = process.stdout.rows || Number(process.env.LINES) || 28;
     console.log(buildLines(cols, rows).join("\n"));
   }
   process.exit(state.error && !state.sample ? 1 : 0);
