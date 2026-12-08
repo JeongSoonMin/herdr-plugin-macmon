@@ -1,0 +1,32 @@
+id = "jeongsoonmin.macmon"
+name = "Macmon"
+version = "0.1.0"
+min_herdr_version = "0.7.4"
+description = "Apple Silicon system monitor TUI plugin for Herdr powered by macmon (CPU, GPU, RAM, power, temperatures, and top processes)."
+platforms = ["macos"]
+
+[[panes]]
+id = "monitor"
+title = "Macmon"
+placement = "popup"
+width = 88
+height = 30
+command = ["bash", "-c", "exec node \"$HERDR_PLUGIN_ROOT/bin/macmon.mjs\""]
+
+[[panes]]
+id = "split"
+title = "Macmon"
+placement = "split"
+command = ["bash", "-c", "exec node \"$HERDR_PLUGIN_ROOT/bin/macmon.mjs\" --compact"]
+
+[[actions]]
+id = "open"
+title = "Open Macmon Popup"
+contexts = ["workspace"]
+command = ["bash", "-c", "exec \"${HERDR_BIN_PATH:-herdr}\" plugin pane open --plugin jeongsoonmin.macmon --entrypoint monitor --placement popup --focus"]
+
+[[actions]]
+id = "open-split"
+title = "Open Macmon Split Pane"
+contexts = ["workspace"]
+command = ["bash", "-c", "exec \"${HERDR_BIN_PATH:-herdr}\" plugin pane open --plugin jeongsoonmin.macmon --entrypoint split --placement split --focus"]
