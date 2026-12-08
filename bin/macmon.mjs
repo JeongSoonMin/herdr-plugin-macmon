@@ -337,6 +337,8 @@ if (process.stdin.isTTY) {
   });
 }
 
+process.stdout.on("resize", () => render());
+
 await refresh(true, !COMPACT_ARG);
 lastFetchAt = Date.now();
 render();
