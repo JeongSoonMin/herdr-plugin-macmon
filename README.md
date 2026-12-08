@@ -27,11 +27,13 @@ herdr plugin install JeongSoonMin/herdr-plugin-macmon
 
 ```toml
 [[keys.command]]
-key = "prefix+m"
+key = "prefix+shift+m"
 type = "plugin_action"
 command = "jeongsoonmin.macmon.open"
 description = "Macmon popup"
 ```
+
+> Note: `herdr plugin install` does not automatically register keybindings. After adding the block above to `~/.config/herdr/config.toml`, run `herdr server reload-config` (or press `prefix+shift+r`), or invoke directly without a keybinding via `herdr plugin action invoke jeongsoonmin.macmon.open`.
 
 ## Keybindings (Inside TUI)
 
