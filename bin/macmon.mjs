@@ -85,6 +85,13 @@ function applyProcessSnapshot(snapshot, maxRows = 10) {
       state.prevGpuAt = sampledAt;
       state.lastGpuPct = gpuPctMap;
     }
+  } else {
+    // ioreg failed or reports no GPU clients this round: the previous
+    // percentages are stale. Drop them (rows render "–") and reset the delta
+    // baseline so the next good round isn't averaged over the whole gap.
+    state.lastGpuPct = null;
+    state.prevGpuNs = null;
+    state.prevGpuAt = null;
   }
   const enriched = list.map((p) => ({
     ...p,
@@ -160,6 +167,10 @@ function buildLines(cols, rows) {
   }
   if (state.missing) {
     lines.push(` ${FG.yellow}macmon CLI is not installed.${RESET}`);
+    if (process.arch !== "arm64") {
+      lines.push(` ${DIM}Note: this Mac is not Apple Silicon — macmon's powermetrics-based${RESET}`);
+      lines.push(` ${DIM}readings are Apple Silicon-only even where the CLI installs.${RESET}`);
+    }
     lines.push(` Run: ${FG.cyan}brew install macmon${RESET}`);
     lines.push(` Press ${BOLD}r${RESET} to retry or ${BOLD}q${RESET} to quit.`);
     return lines;
@@ -293,7 +304,19 @@ function cleanupAndExit(code = 0) {
 
 process.on("SIGINT", () => cleanupAndExit(0));
 process.on("SIGTERM", () => cleanupAndExit(0));
+process.on("SIGHUP", () => cleanupAndExit(0));
 process.on("SIGWINCH", render);
+// Crash paths must not leak the terminal: raw mode + alt screen survive an
+// unexpected throw or rejection otherwise, and the shell stays broken until
+// `reset`. Report the error, then clean up and exit non-zero.
+process.on("uncaughtException", (err) => {
+  try { process.stderr.write(`\nmacmon: ${err?.stack ?? err}\n`); } catch {}
+  cleanupAndExit(1);
+});
+process.on("unhandledRejection", (err) => {
+  try { process.stderr.write(`\nmacmon: ${err?.stack ?? err}\n`); } catch {}
+  cleanupAndExit(1);
+});
 
 enterAltScreen();
 render();
