@@ -1,0 +1,9 @@
+{
+  "name": "herdr-plugin-macmon-dev",
+  "private": true,
+  "type": "module",
+  "description": "Development tooling for the herdr-plugin-macmon plugin. The shipped plugin lives in bin/ and lib/.",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

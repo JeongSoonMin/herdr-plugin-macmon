@@ -56,6 +56,12 @@ node bin/macmon.mjs --once   # single snapshot
 node bin/macmon.mjs --once --json
 ```
 
+## Development
+
+```sh
+npm test   # node --test tests/ (offline parser/collector tests)
+```
+
 ## License
 
 Licensed under the [MIT License](LICENSE).

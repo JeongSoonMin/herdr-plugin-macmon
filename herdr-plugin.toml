@@ -1,6 +1,6 @@
 id = "jeongsoonmin.macmon"
 name = "Macmon"
-version = "0.2.1"
+version = "0.3.0"
 min_herdr_version = "0.7.4"
 description = "Apple Silicon system monitor TUI plugin for Herdr powered by macmon (CPU, GPU, RAM, power, temperatures, and top processes)."
 platforms = ["macos"]

@@ -63,7 +63,7 @@ function pushHistory(list, val, limit = 24) {
   return next;
 }
 
-function applyProcessSnapshot(snapshot, maxRows = 10) {
+function applyProcessSnapshot(snapshot, maxRows = 30) {
   if (!snapshot) return;
   const { list, gpuNsMap, sampledAt } = snapshot;
   if (gpuNsMap && gpuNsMap.size > 0) {
@@ -95,7 +95,9 @@ function applyProcessSnapshot(snapshot, maxRows = 10) {
   }
   const enriched = list.map((p) => ({
     ...p,
-    gpu: state.lastGpuPct ? (state.lastGpuPct.get(p.pid) ?? 0) : null,
+    // Keep null for unknown per-process GPU (no delta sample for this PID
+    // this round) so the row renders "–", not a false 0.0%.
+    gpu: state.lastGpuPct ? (state.lastGpuPct.get(p.pid) ?? null) : null,
   }));
   state.allProcesses = attachProcessPower(enriched, state.sample, state.soc);
   state.processes = sortProcesses(state.allProcesses, state.procSort, maxRows);
@@ -123,7 +125,7 @@ async function refresh(fastInit = false, includeProcs = true) {
     state.history.ram = pushHistory(state.history.ram, m.ramPct, 24);
 
     if (procsPromise) {
-      applyProcessSnapshot(await procsPromise, 12);
+      applyProcessSnapshot(await procsPromise, 30);
     }
   } catch (err) {
     if (isMissingBinaryError(err)) {
@@ -331,19 +333,19 @@ if (process.stdin.isTTY) {
       cleanupAndExit(0);
     } else if (key === "1" || key === "c") {
       state.procSort = "cpu";
-      state.processes = sortProcesses(state.allProcesses, "cpu", 12);
+      state.processes = sortProcesses(state.allProcesses, "cpu", 30);
       render();
     } else if (key === "2" || key === "g") {
       state.procSort = "gpu";
-      state.processes = sortProcesses(state.allProcesses, "gpu", 12);
+      state.processes = sortProcesses(state.allProcesses, "gpu", 30);
       render();
     } else if (key === "3" || key === "p") {
       state.procSort = "pwr";
-      state.processes = sortProcesses(state.allProcesses, "pwr", 12);
+      state.processes = sortProcesses(state.allProcesses, "pwr", 30);
       render();
     } else if (key === "4" || key === "m") {
       state.procSort = "mem";
-      state.processes = sortProcesses(state.allProcesses, "mem", 12);
+      state.processes = sortProcesses(state.allProcesses, "mem", 30);
       render();
     } else if (key === "i") {
       state.intervalMs = state.intervalMs === 2000 ? 5000 : 2000;
