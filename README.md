@@ -6,6 +6,8 @@ Displays live **CPU, GPU, RAM** (sparklines & bars), **SoC / System power (W)**,
 
 ![Macmon](preview.png)
 
+*Sample-data mock of the TUI — the preview the Herdr gallery shows. The figures are sample data, not real system readings.*
+
 > Looking for the Herdr Desktop (`herdr-app`) sidebar mod? See [`JeongSoonMin/herdr-macmon`](https://github.com/JeongSoonMin/herdr-macmon).
 
 ## Prerequisites
